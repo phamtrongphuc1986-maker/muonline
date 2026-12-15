@@ -38,6 +38,15 @@ namespace Client.Main.Controls.UI.Game.Hud
         private Vector2 _center;        // Fixed base center in virtual UI coordinates.
         private Vector2 _knob;          // Current knob position in virtual UI coordinates.
 
+        /// <summary>Distance from the bottom edge of the virtual screen to the joystick base.</summary>
+        public int BottomMargin { get; set; } = 56;
+        /// <summary>Distance from the left edge of the virtual screen.</summary>
+        public int LeftMargin { get; set; } = 40;
+        /// <summary>Opacity while idle (0..1). AssistiveTouch style default is 50%.</summary>
+        public float IdleOpacity { get; set; } = 0.5f;
+        /// <summary>Opacity while the stick is being dragged.</summary>
+        public float ActiveOpacity { get; set; } = 0.7f;
+
         public VirtualJoystickControl()
         {
             Interactive = true;
@@ -69,6 +78,10 @@ namespace Client.Main.Controls.UI.Game.Hud
         public override void Update(GameTime gameTime)
         {
             base.Update(gameTime);
+
+            int size = (int)(BaseRadius * 2f);
+            X = LeftMargin;
+            Y = UiScaler.VirtualSize.Y - size - BottomMargin;
 
             if (!Visible || Scene == null)
                 return;
@@ -207,26 +220,20 @@ namespace Client.Main.Controls.UI.Game.Hud
             _center = Center;
             Vector2 knobPos = _center + (_active ? _knob : Vector2.Zero);
 
-            float alpha = _active ? 1.0f : 0.7f;
+            float alpha = _active ? ActiveOpacity : IdleOpacity;
 
-            // Arte real do Dragon Havoc, se carregada; senão desenho procedural.
-            if (_texBase != null && !_texBase.IsDisposed && _texKnob != null && !_texKnob.IsDisposed)
-            {
-                var baseRect = CenteredRect(_center, BaseRadius);
-                var knobRect = CenteredRect(knobPos, KnobRadius);
-                sb.Draw(_texBase, baseRect, Color.White * alpha);
-                sb.Draw(_texKnob, knobRect, Color.White * alpha);
-            }
-            else
-            {
-                // Fallback procedural (sprite ausente).
-                DrawRing(sb, pixel, _center, BaseRadius, 3f, new Color(230, 230, 235) * (alpha * 0.9f));
-                DrawDisc(sb, pixel, _center, BaseRadius - 3f, new Color(20, 24, 30) * (alpha * 0.5f));
-                DrawTick(sb, pixel, _center, BaseRadius);
-                DrawDisc(sb, pixel, knobPos, KnobRadius, new Color(60, 70, 85) * alpha);
-                DrawRing(sb, pixel, knobPos, KnobRadius, 3f, new Color(235, 200, 120) * alpha);
-                DrawDisc(sb, pixel, knobPos, KnobRadius * 0.5f, new Color(235, 200, 120) * (alpha * 0.6f));
-            }
+            // AssistiveTouch (EasyTouch) style: grey concentric rings with a white
+            // centre button that follows the finger while dragging.
+            DrawDisc(sb, pixel, _center, BaseRadius, new Color(40, 40, 44) * alpha);
+            DrawDisc(sb, pixel, _center, BaseRadius * 0.86f, new Color(78, 78, 84) * alpha);
+            DrawRing(sb, pixel, _center, BaseRadius, 2f, new Color(150, 150, 158) * alpha);
+            DrawTick(sb, pixel, _center, BaseRadius);
+
+            float knobR = BaseRadius * 0.52f;
+            DrawDisc(sb, pixel, knobPos, knobR, new Color(120, 120, 126) * alpha);
+            DrawDisc(sb, pixel, knobPos, knobR * 0.84f, new Color(175, 175, 180) * alpha);
+            DrawDisc(sb, pixel, knobPos, knobR * 0.66f, new Color(220, 220, 224) * alpha);
+            DrawDisc(sb, pixel, knobPos, knobR * 0.48f, Color.White * alpha);
 
             base.Draw(gameTime);
         }

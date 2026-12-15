@@ -51,8 +51,9 @@ namespace Client.Main.Controls.UI.Game.Map
 
         public Point GetBuffAnchor(int gap)
         {
-            var rect = DisplayRectangle;
-            return new Point(rect.Right + gap, rect.Y);
+            // The location text now lives in the top-right corner, so active buffs
+            // start from the top-left corner where the old location bar used to be.
+            return new Point(16, 16);
         }
 
         protected override void OnScreenSizeChanged()
@@ -131,11 +132,11 @@ namespace Client.Main.Controls.UI.Game.Map
                 ? Math.Clamp(MathF.Min(scaleX, scaleY), 0.90f, 1.20f)
                 : Math.Clamp(MathF.Min(scaleX, scaleY), 0.82f, 1.35f);
 
-            X = ScaleValue(IsSeason6 ? 16 : BaseX, scale);
-            Y = ScaleValue(IsSeason6 ? 16 : BaseY, scale);
-
-            int width = ScaleValue(IsSeason6 ? 320 : BaseWidth, scale);
-            int height = ScaleValue(IsSeason6 ? 32 : BaseHeight, scale);
+            // Top-right corner, on the line where the ping used to be (under the FPS counter).
+            int width = ScaleValue(220, scale);
+            int height = ScaleValue(18, scale);
+            X = virtualSize.X - width - 5;
+            Y = 20;
             ControlSize = new Point(width, height);
             ViewSize = ControlSize;
 
@@ -150,60 +151,22 @@ namespace Client.Main.Controls.UI.Game.Map
 
         private void DrawBar(SpriteBatch spriteBatch)
         {
-            var pixel = GraphicsManager.Instance.Pixel;
-            if (pixel == null)
+            // Only the map name is drawn here; coordinates are shown inside the corner minimap.
+            Rectangle rect = DisplayRectangle;
+            string clippedMap = ClipTextWithEllipsis(_font!, _mapName, _mapScale, rect.Width);
+            if (string.IsNullOrEmpty(clippedMap))
             {
                 return;
             }
 
-            Rectangle rect = DisplayRectangle;
+            Vector2 mapSize = _font!.MeasureString(clippedMap) * _mapScale;
+            float mapX = rect.Right - mapSize.X;
+            float mapY = rect.Y + (rect.Height - mapSize.Y) / 2f;
 
-            spriteBatch.Draw(pixel, rect, ModernHudTheme.BorderOuter);
-
-            var inner = new Rectangle(rect.X + 1, rect.Y + 1,
-                Math.Max(1, rect.Width - 2), Math.Max(1, rect.Height - 2));
-            UiDrawHelper.DrawVerticalGradient(spriteBatch, inner,
-                ModernHudTheme.BgDark, ModernHudTheme.BgDarkest);
-
-            spriteBatch.Draw(pixel,
-                new Rectangle(inner.X + 1, inner.Y, Math.Max(1, inner.Width - 2), 1),
-                ModernHudTheme.Accent * 0.6f * Alpha);
-
-            spriteBatch.Draw(pixel,
-                new Rectangle(inner.X, inner.Y + 1, inner.Width, 1),
-                ModernHudTheme.BorderInner * 0.3f * Alpha);
-
-            float wScale = Math.Max(0.82f, ViewSize.X / (float)BaseWidth);
-            int padX = ScaleValue(PadX, wScale);
-
-            string coords = $"X:{_characterState.PositionX}  Y:{_characterState.PositionY}";
-            Vector2 coordsSize = _font!.MeasureString(coords) * _coordsScale;
-            float coordsX = rect.Right - padX - coordsSize.X;
-            float coordsY = rect.Y + (rect.Height - coordsSize.Y) / 2f;
-
-            spriteBatch.DrawString(_font, coords, new Vector2(coordsX + 1, coordsY + 1),
-                Color.Black * 0.6f * Alpha, 0f, Vector2.Zero, _coordsScale, SpriteEffects.None, 0f);
-            spriteBatch.DrawString(_font, coords, new Vector2(coordsX, coordsY),
-                ModernHudTheme.TextGray * Alpha, 0f, Vector2.Zero, _coordsScale, SpriteEffects.None, 0f);
-
-            int separatorGap = ScaleValue(6, wScale);
-            int mapMaxWidth = Math.Max(1, (int)(coordsX - rect.X - padX - separatorGap));
-            string clippedMap = ClipTextWithEllipsis(_font, _mapName, _mapScale, mapMaxWidth);
-
-            if (!string.IsNullOrEmpty(clippedMap))
-            {
-                Vector2 mapSize = _font.MeasureString(clippedMap) * _mapScale;
-                float mapX = rect.X + padX;
-                float mapY = rect.Y + (rect.Height - mapSize.Y) / 2f;
-
-                spriteBatch.DrawString(_font, clippedMap, new Vector2(mapX + 1, mapY + 1),
-                    Color.Black * 0.6f * Alpha, 0f, Vector2.Zero, _mapScale, SpriteEffects.None, 0f);
-                spriteBatch.DrawString(_font, clippedMap, new Vector2(mapX, mapY),
-                    ModernHudTheme.TextGold * Alpha, 0f, Vector2.Zero, _mapScale, SpriteEffects.None, 0f);
-            }
-
-            UiDrawHelper.DrawCornerAccents(spriteBatch, rect,
-                ModernHudTheme.Accent * 0.3f * Alpha, size: 6, thickness: 1);
+            spriteBatch.DrawString(_font, clippedMap, new Vector2(mapX + 1, mapY + 1),
+                Color.Black * 0.7f * Alpha, 0f, Vector2.Zero, _mapScale, SpriteEffects.None, 0f);
+            spriteBatch.DrawString(_font, clippedMap, new Vector2(mapX, mapY),
+                ModernHudTheme.TextGold * Alpha, 0f, Vector2.Zero, _mapScale, SpriteEffects.None, 0f);
         }
 
         private static int ScaleValue(int value, float scale)

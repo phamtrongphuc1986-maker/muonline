@@ -84,6 +84,7 @@ namespace Client.Main.Scenes
         private readonly (string Name, CharacterClassNumber Class, ushort Level, byte[] Appearance) _characterInfo;
         private CharacterInfoWindowControl _characterInfoWindow;
         private MiniMapControl _miniMap;
+        private CornerMiniMapControl _cornerMiniMap;
         private ILogger _logger = MuGame.AppLoggerFactory?.CreateLogger<GameScene>() ?? NullLogger<GameScene>.Instance;
         private LabelControl _pingLabel; // Displays current ping
         private LabelControl _fpsLabel; // Displays current FPS independently of DebugPanel
@@ -394,6 +395,8 @@ namespace Client.Main.Scenes
             Controls.Add(_characterInfoWindow);
             _miniMap = new MiniMapControl(this);
             Controls.Add(_miniMap);
+            _cornerMiniMap = new CornerMiniMapControl(_miniMap, MuGame.Network.GetCharacterState());
+            Controls.Add(_cornerMiniMap);
             _partyPanel = new PartyPanelControl();
             Controls.Add(_partyPanel);
 
@@ -413,7 +416,9 @@ namespace Client.Main.Scenes
                 Align = ControlAlign.Top | ControlAlign.Right,
                 Margin = new Margin { Top = 22, Right = 5 },
                 FontSize = 10,
-                TextColor = Color.White
+                TextColor = Color.White,
+                // The current map name is shown on this line instead of the ping.
+                Visible = false
             };
             Controls.Add(_pingLabel);
 
@@ -546,6 +551,7 @@ namespace Client.Main.Scenes
             _classicTouchMenu.BringToFront();
             _equipmentDurabilityHud.BringToFront();
             _currentLocationControl.BringToFront();
+            _cornerMiniMap.BringToFront();
             _activeBuffsPanel.BringToFront();
             duelHud.BringToFront();
             DevilSquareCountdownControl.Instance.BringToFront();
@@ -1369,8 +1375,12 @@ namespace Client.Main.Scenes
             }
             if (_classicJoystick != null)
             {
-                _classicJoystick.Visible = classic;
-                _classicJoystick.Interactive = classic;
+                // The movement joystick is shown in every HUD theme (mobile EasyTouch style).
+                _classicJoystick.Visible = true;
+                _classicJoystick.Interactive = true;
+                _classicJoystick.LeftMargin = classic ? 40 : 24;
+                _classicJoystick.BottomMargin = classic ? 56 : 136;
+                _classicJoystick.BringToFront();
             }
             if (_classicTouchMenu != null)
             {

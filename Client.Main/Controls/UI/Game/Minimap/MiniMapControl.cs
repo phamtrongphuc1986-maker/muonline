@@ -117,6 +117,17 @@ namespace Client.Main.Controls.UI.Game
         private bool _terrainTextureDirty;
         private SpriteFont _font;
         private float _zoom = InitialZoom;
+        private RenderTarget2D _cornerSurface;
+        private double _nextCornerRefresh;
+        private double _nextCornerLoadAttempt;
+        private const float CornerZoom = 3000f;
+        private const double CornerRefreshInterval = 1d / 15d;
+
+        /// <summary>Small always-on map rendered for the corner minimap (may be null).</summary>
+        public Texture2D CornerSurface =>
+            _cornerSurface != null && !_cornerSurface.IsDisposed && _terrainMapTexture != null
+                ? _cornerSurface
+                : null;
         private int _loadGeneration;
         private string _tooltipText;
         private Vector2 _tooltipPosition;
@@ -566,6 +577,54 @@ namespace Client.Main.Controls.UI.Game
             for (int i = 0; i < bytes.Length; i++)
             {
                 bytes[i] ^= BuxCode[i % BuxCode.Length];
+            }
+        }
+
+        /// <summary>
+        /// Renders the zoomed-in map around the player for the corner minimap.
+        /// Must be called from Update (outside any active SpriteBatch).
+        /// </summary>
+        public void UpdateCornerSurface(GameTime gameTime)
+        {
+            if (Visible || _gameScene.World == null)
+            {
+                return; // the full map is open, or no world yet
+            }
+
+            double now = gameTime.TotalGameTime.TotalSeconds;
+            if (_terrainMapPixels == null)
+            {
+                if (now >= _nextCornerLoadAttempt)
+                {
+                    _nextCornerLoadAttempt = now + 3d;
+                    _ = LoadContentForWorld(_gameScene.World.WorldIndex);
+                }
+                return;
+            }
+
+            if (now < _nextCornerRefresh && !_terrainTextureDirty &&
+                _cornerSurface != null && !_cornerSurface.IsDisposed)
+            {
+                return;
+            }
+
+            _nextCornerRefresh = now + CornerRefreshInterval;
+            EnsureTerrainTexture();
+
+            RenderTarget2D savedSurface = _mapSurface;
+            float savedZoom = _zoom;
+            _mapSurface = _cornerSurface;
+            _zoom = CornerZoom;
+            try
+            {
+                RenderMapSurface(gameTime);
+                _cornerSurface = _mapSurface;
+            }
+            finally
+            {
+                _mapSurface = savedSurface;
+                _zoom = savedZoom;
+                _hoverTargets.Clear();
             }
         }
 
@@ -1251,6 +1310,8 @@ namespace Client.Main.Controls.UI.Game
             _edgeMaskBlendState.Dispose();
             Client.Main.Graphics.UiRenderTargetPool.Return(_mapSurface);
             _mapSurface = null;
+            Client.Main.Graphics.UiRenderTargetPool.Return(_cornerSurface);
+            _cornerSurface = null;
         }
     }
 }
