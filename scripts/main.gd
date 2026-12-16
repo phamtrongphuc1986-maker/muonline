@@ -53,6 +53,7 @@ var joy_idx := -1
 var potion_t := 0.0
 var save_t := 0.0
 var headless := false
+var test_t := 0.0
 
 
 # ---------------------------------------------------------------- khởi tạo
@@ -309,6 +310,11 @@ func _process(delta: float) -> void:
 		p.moving = false
 	else:
 		p.moving = false
+	if headless:
+		test_t += delta
+		if test_t >= 5.0:
+			test_t = 0.0
+			print("TK-TEST cap=", p.lv, " kn=", p.xp, " mau=", int(p.hp), "/", int(p.maxhp), " vang=", p.gold, " o=", cell_of(p.position), " vung=", ZONES[zone_of(p.position)])
 	save_t += delta
 	if save_t > 20.0:
 		save_t = 0.0
