@@ -313,6 +313,7 @@ func _process(delta: float) -> void:
 		hud_draw.queue_redraw()
 		var vs := get_viewport().get_visible_rect().size
 		var clip: Control = hud_draw.get_parent().get_node("MiniClip")
+		clip.visible = state != "chon"
 		clip.position = Vector2(vs.x - 176, 44)
 		clip.size = Vector2(160, 160)
 		mini_draw.size = clip.size
