@@ -308,6 +308,10 @@ namespace Client.Main.Controls.UI.Game.Hud
 
                 if (_texSocketRing == null && Tex(_texSkillFrame))
                     sb.Draw(_texSkillFrame, rect, Color.White * (skill != null ? a : a * 0.9f));
+
+                // Ô skill trống: đánh số 1..7 để người chơi biết đây là ô gắn skill.
+                if (!drewIcon)
+                    DrawSlotNumber(sb, rect, i + 1, a);
             }
 
             // Dedicated circular reset target for touch users. It clears the active set,
@@ -368,6 +372,8 @@ namespace Client.Main.Controls.UI.Game.Hud
                 }
                 else if (_texAttack != null && !_texAttack.IsDisposed)
                     sb.Draw(_texAttack, rect, Color.White * a);
+                else if (pixel != null)
+                    DrawWeaponGlyph(sb, pixel, rect, a);
             }
 
             // Restaura o batch padrão da cena (PointClamp) pros próximos controles.
@@ -395,6 +401,82 @@ namespace Client.Main.Controls.UI.Game.Hud
         private static Vector2 Mid(Rectangle r) => new(r.X + r.Width / 2f, r.Y + r.Height / 2f);
 
         // Disco cheio desenhado com o pixel branco (varredura por linha).
+        // ── Dự phòng khi thiếu artwork nút (ảnh DH/SkillWin không có trong gói dữ liệu) ──
+        private static void FillRect(SpriteBatch sb, Texture2D px, float cx, float cy, float w, float h, Color col)
+            => sb.Draw(px, new Rectangle((int)(cx - w / 2f), (int)(cy - h / 2f),
+                (int)MathF.Max(1f, w), (int)MathF.Max(1f, h)), col);
+
+        private static void DrawRot(SpriteBatch sb, Texture2D px, Vector2 c, float w, float h, float rot, Color col)
+            => sb.Draw(px, c, null, col, rot, new Vector2(0.5f, 0.5f), new Vector2(w, h), SpriteEffects.None, 0f);
+
+        private static readonly HashSet<string> StaffClasses = new()
+        {
+            "DarkWizard", "SoulMaster", "GrandMaster", "SoulWizard",
+            "Summoner", "BloodySummoner", "DimensionMaster"
+        };
+        private static readonly HashSet<string> BowClasses = new() { "FairyElf", "MuseElf", "HighElf" };
+        private static readonly HashSet<string> FistClasses = new() { "RageFighter", "FistMaster" };
+        private static readonly HashSet<string> ScepterClasses = new() { "DarkLord", "LordEmperor" };
+
+        private void DrawWeaponGlyph(SpriteBatch sb, Texture2D px, Rectangle rect, float a)
+        {
+            float W = rect.Width;
+            var mid = Mid(rect);
+            float cx = mid.X, cy = mid.Y;
+            var steel = new Color(222, 228, 242) * a;
+            var gold = new Color(232, 195, 90) * a;
+            var wood = new Color(146, 100, 54) * a;
+            var orb = new Color(96, 156, 236) * a;
+
+            string cls = (Scene as GameScene)?.Hero?.CharacterClass.ToString() ?? "";
+            string kind = StaffClasses.Contains(cls) ? "staff"
+                : BowClasses.Contains(cls) ? "bow"
+                : FistClasses.Contains(cls) ? "fist"
+                : ScepterClasses.Contains(cls) ? "scepter"
+                : "sword";
+
+            switch (kind)
+            {
+                case "staff":
+                    FillRect(sb, px, cx, cy + W * 0.03f, W * 0.06f, W * 0.50f, wood);
+                    DrawDisc(sb, px, new Vector2(cx, cy - W * 0.22f), W * 0.11f, orb);
+                    DrawDisc(sb, px, new Vector2(cx, cy - W * 0.22f), W * 0.05f, new Color(205, 232, 255) * a);
+                    break;
+                case "bow":
+                    DrawRot(sb, px, new Vector2(cx - W * 0.12f, cy - W * 0.14f), W * 0.32f, W * 0.05f, 0.9f, wood);
+                    DrawRot(sb, px, new Vector2(cx - W * 0.12f, cy + W * 0.14f), W * 0.32f, W * 0.05f, -0.9f, wood);
+                    FillRect(sb, px, cx - W * 0.02f, cy, W * 0.02f, W * 0.46f, new Color(225, 225, 225) * a);
+                    FillRect(sb, px, cx + W * 0.05f, cy, W * 0.30f, W * 0.035f, steel);
+                    break;
+                case "fist":
+                    DrawDisc(sb, px, new Vector2(cx, cy + W * 0.05f), W * 0.17f, new Color(198, 146, 96) * a);
+                    FillRect(sb, px, cx, cy - W * 0.08f, W * 0.26f, W * 0.07f, new Color(214, 164, 110) * a);
+                    break;
+                case "scepter":
+                    FillRect(sb, px, cx, cy + W * 0.06f, W * 0.06f, W * 0.46f, gold);
+                    DrawRot(sb, px, new Vector2(cx, cy - W * 0.20f), W * 0.15f, W * 0.15f, MathF.PI / 4f, new Color(192, 57, 43) * a);
+                    break;
+                default: // sword
+                    FillRect(sb, px, cx, cy - W * 0.03f, W * 0.085f, W * 0.46f, steel);
+                    FillRect(sb, px, cx, cy + W * 0.14f, W * 0.34f, W * 0.055f, gold);
+                    FillRect(sb, px, cx, cy + W * 0.22f, W * 0.05f, W * 0.10f, wood);
+                    DrawDisc(sb, px, new Vector2(cx, cy + W * 0.29f), W * 0.045f, gold);
+                    break;
+            }
+        }
+
+        private void DrawSlotNumber(SpriteBatch sb, Rectangle rect, int n, float a)
+        {
+            var font = GraphicsManager.Instance?.Font;
+            if (font == null) return;
+            const float s = 0.42f;
+            string t = n.ToString();
+            var sz = font.MeasureString(t) * s;
+            var pos = new Vector2(rect.X + (rect.Width - sz.X) / 2f, rect.Y + (rect.Height - sz.Y) / 2f);
+            sb.DrawString(font, t, pos + Vector2.One, Color.Black * 0.55f * a, 0f, Vector2.Zero, s, SpriteEffects.None, 0f);
+            sb.DrawString(font, t, pos, new Color(175, 186, 208) * a, 0f, Vector2.Zero, s, SpriteEffects.None, 0f);
+        }
+
         private static void DrawDisc(SpriteBatch sb, Texture2D pixel, Vector2 c, float r, Color color)
         {
             int ir = (int)r;
