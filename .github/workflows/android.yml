@@ -1,0 +1,46 @@
+name: Thanh Kiem APK
+
+on:
+  push:
+    branches: [godot-thanhkiem]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chuan bi Godot
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates ~/.config/godot
+          cp -r /root/.local/share/godot/export_templates/* ~/.local/share/godot/export_templates/ || true
+          cp /root/.config/godot/editor_settings-4*.tres ~/.config/godot/ || true
+          ls ~/.local/share/godot/export_templates ~/.config/godot
+
+      - name: Tao khoa ky APK
+        run: keytool -genkeypair -keystore tk.keystore -storepass thanhkiem -keypass thanhkiem -alias thanhkiem -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Thanh Kiem Dai Luc"
+
+      - name: Nap tai nguyen va chay thu
+        run: |
+          timeout 300 godot --headless --editor --quit 2>&1 | tee import.log || true
+          timeout 120 godot --headless --quit-after 900 2>&1 | tee run.log || true
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid access|Invalid get|Invalid set" import.log run.log; then exit 1; fi
+          grep "TK-TEST" run.log || true
+
+      - name: Xuat APK
+        env:
+          GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/tk.keystore
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: thanhkiem
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: thanhkiem
+        run: |
+          mkdir -p build
+          godot --headless --export-release "Android" build/ThanhKiem.apk 2>&1 | tail -40
+          ls -la build
+          test -s build/ThanhKiem.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThanhKiem-apk
+          path: build/ThanhKiem.apk
