@@ -11,6 +11,10 @@
 
         protected override TextureData Read(byte[] buffer)
         {
+            // Goi du lieu Thanh Kiem dung DDS thuong (khong ma hoa)
+            if (buffer.Length >= 4 && buffer[0] == 'D' && buffer[1] == 'D' && buffer[2] == 'S' && buffer[3] == ' ')
+                return ReadDDS(buffer);
+
             buffer = ModulusCryptor.ModulusCryptor.Decrypt(buffer);
             if (buffer[0] == 'D' && buffer[1] == 'D' && buffer[2] == 'S' && buffer[3] == ' ')
                 return ReadDDS(buffer);
