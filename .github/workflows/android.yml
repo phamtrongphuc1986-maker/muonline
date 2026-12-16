@@ -31,6 +31,18 @@ jobs:
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Invalid call|Invalid access|Invalid get|Invalid set" import.log run.log; then exit 1; fi
           grep "TK-TEST" run.log || true
 
+      - name: Chup man hinh
+        run: |
+          apt-get update -qq && apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 >/dev/null 2>&1 || true
+          mkdir -p shots
+          TK_SHOT=$PWD/shots timeout 120 xvfb-run -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --resolution 1280x720 2>&1 | grep -E "TK-|ERROR" | head -20 || true
+          ls -la shots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ThanhKiem-anh
+          path: shots
+
       - name: Xuat APK
         env:
           GODOT_ANDROID_KEYSTORE_RELEASE_PATH: ${{ github.workspace }}/tk.keystore

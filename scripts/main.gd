@@ -87,6 +87,8 @@ func _ready() -> void:
 	if _load():
 		state = "choi"
 		say("Chào mừng trở lại đại lục!")
+	if OS.get_environment("TK_SHOT") != "":
+		_shots(OS.get_environment("TK_SHOT"))
 	if headless:
 		start_game("kiemsi")
 		auto_on = true
@@ -111,6 +113,31 @@ func _build_hud() -> void:
 	mini_draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mini_draw.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	clip.add_child(mini_draw)
+
+
+func _shots(dir: String) -> void:
+	await get_tree().create_timer(1.0).timeout
+	_snap(dir + "/1-chon-lop.png")
+	start_game("cungthu")
+	player.position = tile_center(Vector2i(24, 32))
+	auto_on = true
+	await get_tree().create_timer(5.0).timeout
+	_snap(dir + "/2-danh-quai.png")
+	auto_on = false
+	player.target = null
+	player.position = tile_center(Vector2i(23, 27))
+	await get_tree().create_timer(1.5).timeout
+	_snap(dir + "/3-thi-tran.png")
+	big_map = true
+	await get_tree().create_timer(0.5).timeout
+	_snap(dir + "/4-ban-do.png")
+	get_tree().quit()
+
+
+func _snap(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+	print("TK-SHOT ", path)
 
 
 # ---------------------------------------------------------------- bản đồ
