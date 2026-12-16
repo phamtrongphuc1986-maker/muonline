@@ -5,6 +5,9 @@ on:
     branches: [wifi-scanner]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -25,7 +28,7 @@ jobs:
         run: |
           mkdir -p out && cp app/build/outputs/apk/debug/*.apk out/QuetWifi.apk && cd out
           git init -q -b wifi-apk && git add . && git -c user.email=ci@local -c user.name=ci commit -qm "APK ${{ github.sha }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" wifi-apk
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" wifi-apk
 
       - uses: actions/upload-artifact@v4
         with:
