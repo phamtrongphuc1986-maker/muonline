@@ -10,7 +10,19 @@ NODE="$(command -v node || true)"
 [ -n "$NODE" ] || { echo "LOI: chua co node tren VPS"; exit 1; }
 if ss -tlnp | grep -q ":$PORT "; then echo "LOI: cong $PORT dang bi dung"; exit 1; fi
 
-mkdir -p /var/www/thanhkiem /opt/thanhkiem /var/lib/thanhkiem
+mkdir -p /var/www/thanhkiem/tai /opt/thanhkiem /var/lib/thanhkiem
+if [ ! -f /etc/thanhkiem.env ]; then
+  cat > /etc/thanhkiem.env <<EOF2
+# 1 = bat cong nap, 0 = tat
+NAP_BAT=0
+# Ma ngan hang theo SePay, VD: MBBank, Vietcombank, ACB, TPBank
+SEPAY_BANK=
+SEPAY_ACC=
+SEPAY_NAME=
+SEPAY_APIKEY=
+EOF2
+  chmod 600 /etc/thanhkiem.env
+fi
 curl -fsSL "$BASE/index.html" -o /var/www/thanhkiem/index.html
 curl -fsSL "$BASE/server.js"  -o /opt/thanhkiem/server.js
 
@@ -22,7 +34,8 @@ After=network.target
 [Service]
 ExecStart=$NODE /opt/thanhkiem/server.js
 Environment=PORT=$PORT
-Environment=DATA_FILE=/var/lib/thanhkiem/dangky.json
+Environment=DATA_DIR=/var/lib/thanhkiem
+EnvironmentFile=-/etc/thanhkiem.env
 Restart=always
 
 [Install]
