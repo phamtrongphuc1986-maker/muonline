@@ -84,7 +84,7 @@ func _ready() -> void:
 	_spawn_monsters()
 	_build_minimap()
 	_build_hud()
-	if _load():
+	if OS.get_environment("TK_SHOT") == "" and _load():
 		state = "choi"
 		say("Chào mừng trở lại đại lục!")
 	if OS.get_environment("TK_SHOT") != "":
@@ -101,6 +101,7 @@ func _build_hud() -> void:
 	hud_draw = HudDraw.new()
 	hud_draw.game = self
 	hud_draw.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hud_draw.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	hud_draw.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(hud_draw)
 	var clip := Control.new()
@@ -615,7 +616,7 @@ func text(ci: CanvasItem, pos: Vector2, t: String, size: int, col: Color, center
 # ---------------------------------------------------------------- lưu
 
 func save() -> void:
-	if state == "chon":
+	if state == "chon" or headless or OS.get_environment("TK_SHOT") != "":
 		return
 	var f := FileAccess.open(SAVE, FileAccess.WRITE)
 	if f == null:
@@ -1036,7 +1037,7 @@ class Monster extends Node2D:
 				draw_circle(Vector2(7, -32 + b), 3, Color("ff5a1f"))
 				draw_line(Vector2(-8, -18 + b), Vector2(8, -18 + b), Color("2a1a10"), 2)
 		var top := -s * 3.4 - 10
-		game.text(self, Vector2(0, top), String(d["ten"]) + " " + str(lv()), 11, Color("ffb3a8") if angry else Color("e8e8e8"), true)
+		game.text(self, Vector2(0, top), String(d["ten"]) + " Lv" + str(lv()), 11, Color("ffb3a8") if angry else Color("e8e8e8"), true)
 		if hp < maxhp:
 			draw_rect(Rect2(-18, top + 4, 36, 4), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(-18, top + 4, 36 * hp / maxhp, 4), Color("e0443a"))
@@ -1222,7 +1223,7 @@ class HudDraw extends Control:
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 		var g: Vector2 = game.s2g(game.player.position)
 		draw_circle(origin + Vector2(s * (g.x - g.y), s * 0.5 * (g.x + g.y)), 6, Color("ffe066"))
-		var names := [[Vector2(24, 24), 0], [Vector2(24, 13), 1], [Vector2(36, 24), 2], [Vector2(41, 41), 3]]
+		var names := [[Vector2(24, 24), 0], [Vector2(24, 14), 1], [Vector2(40, 24), 2], [Vector2(44, 44), 3]]
 		for n in names:
 			var q: Vector2 = n[0]
 			game.text(self, origin + Vector2(s * (q.x - q.y), s * 0.5 * (q.x + q.y)), game.ZONES[n[1]], 14, Color("ffe9a6"), true)

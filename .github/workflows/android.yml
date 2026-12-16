@@ -63,6 +63,12 @@ jobs:
           ls -la build
           test -s build/ThanhKiem.apk
 
+      - name: Luu APK len nhanh tk-apk
+        run: |
+          mkdir -p apkout && cp build/ThanhKiem.apk apkout/ && cd apkout
+          git init -q -b tk-apk && git add . && git -c user.email=ci@local -c user.name=ci commit -qm "APK ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tk-apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: ThanhKiem-apk
