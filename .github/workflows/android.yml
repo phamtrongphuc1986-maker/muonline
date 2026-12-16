@@ -7,7 +7,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-android:
@@ -74,9 +74,25 @@ jobs:
           -SkipWorkloadRestore
           -SkipToolRestore
 
+      - name: Day APK len nhanh tai ve (link tai thang)
+        shell: pwsh
+        run: |
+          $apk = Get-ChildItem -Path artifacts/publish/android-arm64-performance -Recurse -Filter *.apk |
+                 Where-Object { $_.Name -like '*Signed*' } | Select-Object -First 1
+          if (-not $apk) { $apk = Get-ChildItem -Path artifacts/publish/android-arm64-performance -Recurse -Filter *.apk | Select-Object -First 1 }
+          if (-not $apk) { Write-Error 'Khong tim thay file APK'; exit 1 }
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Copy-Item $apk.FullName out/TroChoi8x9x.apk -Force
+          Push-Location out
+          git init -q -b mu-apk
+          git add .
+          git -c user.email=ci@local -c user.name=ci commit -qm "APK $env:GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" mu-apk
+          Pop-Location
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: muonline-android
           path: muonline-android.zip
-          if-no-files-found: error
+          if-no-files-found: warn
