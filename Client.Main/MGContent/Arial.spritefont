@@ -98,6 +98,14 @@ with.
         <Start>▼</Start> <!-- U+25BC -->
         <End>▼</End>
       </CharacterRegion>
+      <CharacterRegion>
+        <Start>&#x01A0;</Start>
+        <End>&#x01B0;</End>
+      </CharacterRegion>
+      <CharacterRegion>
+        <Start>&#x1EA0;</Start>
+        <End>&#x1EF9;</End>
+      </CharacterRegion>
     </CharacterRegions>
   </Asset>
 </XnaContent>

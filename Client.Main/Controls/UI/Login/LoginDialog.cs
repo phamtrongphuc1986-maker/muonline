@@ -56,7 +56,7 @@ namespace Client.Main.Controls.UI.Login
 
             Controls.Add(_titleLabel = new LabelControl
             {
-                Text = "MU Online",
+                Text = "Trò Chơi Xưa 8x 9x",
                 Align = ControlAlign.HorizontalCenter,
                 Y = 15,
                 FontSize = 12
