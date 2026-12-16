@@ -280,7 +280,12 @@ namespace Client.Main.Scenes
             };
             Exception lastError = null;
 
-            foreach (var url in urls.Where(u => !string.IsNullOrEmpty(u)))
+            SafeDeleteFile(MarkerPath(extractPath));
+
+            // Da tai xong file zip o lan truoc (bi tat giua luc giai nen) -> giai nen luon, khong tai lai
+            bool zipReady = File.Exists(localZip) && File.Exists(ZipDonePath(extractPath));
+
+            foreach (var url in urls.Where(u => !zipReady && !string.IsNullOrEmpty(u)))
             {
                 try
                 {
@@ -304,6 +309,7 @@ namespace Client.Main.Scenes
                     if (fileInfo.Length == 0)
                         throw new IOException("Download failed - file is empty");
 
+                    File.WriteAllText(ZipDonePath(extractPath), "1");
                     lastError = null;
                     break;
                 }
@@ -330,9 +336,11 @@ namespace Client.Main.Scenes
             });
 
             await ExtractZipWithProgressAsync(localZip, extractPath, ct);
+            WriteMarker(extractPath);
 
             UpdateProgress(p => p.StatusText = "Cleaning up...");
             SafeDeleteFile(localZip);
+            SafeDeleteFile(ZipDonePath(extractPath));
         }
 
         private async Task TransitionToNextSceneAsync(CancellationToken ct)
@@ -847,12 +855,33 @@ namespace Client.Main.Scenes
                 Directory.CreateDirectory(path);
         }
 
+        private static string MarkerPath(string dataPath) => Path.Combine(dataPath, ".data_version");
+        private static string ZipDonePath(string dataPath) => Path.Combine(dataPath, ".zip_done");
+
+        private static void WriteMarker(string dataPath)
+        {
+            try { File.WriteAllText(MarkerPath(dataPath), Constants.DataVersion); }
+            catch (Exception ex) { Debug.WriteLine($"[Marker] {ex.Message}"); }
+        }
+
+        // Chi tai lai khi chua co du lieu hoac phien ban du lieu da thay doi.
         private static bool CheckAssetsExist(string dataPath)
         {
             try
             {
-                return Directory.EnumerateFileSystemEntries(dataPath)
-                    .Any(e => !e.EndsWith("Data.zip", StringComparison.OrdinalIgnoreCase));
+                string marker = MarkerPath(dataPath);
+                if (File.Exists(marker))
+                    return File.ReadAllText(marker).Trim() == Constants.DataVersion;
+
+                // Ban cai cu chua co marker: da giai nen xong (khong con Data.zip) thi coi nhu du.
+                bool hasZip = File.Exists(Path.Combine(dataPath, "Data.zip"));
+                int dirs = Directory.EnumerateDirectories(dataPath).Count();
+                if (!hasZip && dirs >= 5)
+                {
+                    WriteMarker(dataPath);
+                    return true;
+                }
+                return false;
             }
             catch { return false; }
         }

@@ -285,6 +285,8 @@ namespace Client.Main
 
         // Paths
         public static string DataPath;
+        // Tang so nay khi goi du lieu game thay doi -> may nguoi choi tai lai. Khong doi thi khong tai lai.
+        public const string DataVersion = "1";
         public static string DataPathUrl = "http://192.168.55.220/Data.zip";
         public static string DefaultDataPathUrl = "https://full-wkr.mu.webzen.co.kr/muweb/full/MU_Red_1_20_61_Full.zip";
         public static string SETTINGS_PATH = "appsettings.json";
@@ -369,7 +371,10 @@ namespace Client.Main
             SHADOW_BIAS = 0.005f;
             SHADOW_NORMAL_BIAS = 0.008f;
 
-            DataPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
+            // Android: luu du lieu trong thu muc rieng cua app (khong bi xoa khi tat/mo lai game)
+            DataPath = OperatingSystem.IsAndroid()
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal), "Data")
+                : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data");
         }
 
 #if DEBUG
