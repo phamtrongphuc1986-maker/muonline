@@ -1,0 +1,35 @@
+name: Quet WiFi APK
+
+on:
+  push:
+    branches: [wifi-scanner]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Luu APK len nhanh wifi-apk
+        run: |
+          mkdir -p out && cp app/build/outputs/apk/debug/*.apk out/QuetWifi.apk && cd out
+          git init -q -b wifi-apk && git add . && git -c user.email=ci@local -c user.name=ci commit -qm "APK ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" wifi-apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: QuetWifi-apk
+          path: app/build/outputs/apk/debug/*.apk
