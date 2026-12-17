@@ -109,6 +109,16 @@ try {
         $commonProperties += "-p:JavaSdkDirectory=$env:JAVA_HOME"
     }
 
+    # Ky bang khoa co dinh ngay trong luc build (giu native library dung chuan).
+    $signKeystore = Join-Path $repoRoot "build/tk8x9x.jks"
+    if (Test-Path $signKeystore) {
+        $commonProperties += "-p:AndroidKeyStore=true"
+        $commonProperties += "-p:AndroidSigningKeyStore=$signKeystore"
+        $commonProperties += "-p:AndroidSigningStorePass=thanhkiem8x9x"
+        $commonProperties += "-p:AndroidSigningKeyAlias=tk"
+        $commonProperties += "-p:AndroidSigningKeyPass=thanhkiem8x9x"
+    }
+
     Invoke-DotNet -Arguments (@(
         "restore", $project,
         "-r", $RuntimeIdentifier,
