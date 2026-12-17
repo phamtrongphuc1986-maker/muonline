@@ -311,7 +311,9 @@ namespace Client.Main.Controls.UI.Game.Hud
 
                 // Ô skill trống: đánh số 1..7 để người chơi biết đây là ô gắn skill.
                 if (!drewIcon)
-                    DrawSlotNumber(sb, rect, i + 1, a);
+                {
+                    try { DrawSlotNumber(sb, rect, i + 1, a); } catch { }
+                }
             }
 
             // Dedicated circular reset target for touch users. It clears the active set,
@@ -373,7 +375,9 @@ namespace Client.Main.Controls.UI.Game.Hud
                 else if (_texAttack != null && !_texAttack.IsDisposed)
                     sb.Draw(_texAttack, rect, Color.White * a);
                 else if (pixel != null)
-                    DrawWeaponGlyph(sb, pixel, rect, a);
+                {
+                    try { DrawWeaponGlyph(sb, pixel, rect, a); } catch { }
+                }
             }
 
             // Restaura o batch padrão da cena (PointClamp) pros próximos controles.
