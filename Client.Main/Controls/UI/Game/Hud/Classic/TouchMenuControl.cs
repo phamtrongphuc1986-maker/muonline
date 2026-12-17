@@ -115,8 +115,6 @@ namespace Client.Main.Controls.UI.Game.Hud
                 new MenuEntry("Friend", "Interface/DH/mi_menu_friend.OZP", OpenFriends),
                 // The Skill book opens the Skill Imprint screen.
                 new MenuEntry("Skill", "Interface/DH/mi_menu_skill.OZP", OpenImprint),
-                // Auto (MU Helper): tự đánh, tự nhặt đồ, tự sửa, tự uống máu.
-                new MenuEntry("Auto", "Interface/DH/mi_menu_guide.OZP", OpenAuto),
                 new MenuEntry("Mail", "Interface/DH/mi_menu_mail.OZP", OpenLetters),
                 // The potion tab occupies the former gear slot; Settings moves down one row.
                 new MenuEntry("Potions", "Interface/DH/mi_menu_potion_tab.OZP", OpenPotionImprint),
@@ -139,13 +137,6 @@ namespace Client.Main.Controls.UI.Game.Hud
         }
 
         // "Skill" toggles the Skill Imprint screen.
-        private void OpenAuto()
-        {
-            _open = false;
-            UpdateBounds();
-            (Scene as GameScene)?.MuHelper?.Window.Toggle();
-        }
-
         private void OpenFriends()
         {
             _open = false;
