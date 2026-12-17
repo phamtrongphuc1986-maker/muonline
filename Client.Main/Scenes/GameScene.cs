@@ -1238,7 +1238,7 @@ namespace Client.Main.Scenes
                 return;
 
             _lastFpsValue = fps;
-            _fpsLabel.Text = $"FPS: {fps}  ·  8x9x v6 goc";
+            _fpsLabel.Text = $"FPS: {fps}  ·  8x9x v7";
         }
 
         private void StartWhisperToPlayer(string playerName)
