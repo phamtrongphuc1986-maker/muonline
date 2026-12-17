@@ -88,6 +88,7 @@ namespace Client.Main.Scenes
         private ILogger _logger = MuGame.AppLoggerFactory?.CreateLogger<GameScene>() ?? NullLogger<GameScene>.Instance;
         private LabelControl _pingLabel; // Displays current ping
         private LabelControl _fpsLabel; // Displays current FPS independently of DebugPanel
+        private LabelControl _verLabel; // Version marker
         private double _pingTimer = 0;
         private double _fpsTimer = 0;
         private int? _lastPingValue = null;
@@ -410,6 +411,17 @@ namespace Client.Main.Scenes
             };
             Controls.Add(_fpsLabel);
 
+            // Nhãn phiên bản, dời sang góc trên bên TRÁI cho tách khỏi FPS/bản đồ nhỏ.
+            _verLabel = new LabelControl
+            {
+                Text = "8x9x v8",
+                Align = ControlAlign.Top | ControlAlign.Left,
+                Margin = new Margin { Top = 5, Left = 5 },
+                FontSize = 10,
+                TextColor = Color.Gold
+            };
+            Controls.Add(_verLabel);
+
             _pingLabel = new LabelControl
             {
                 Text = "Ping: --",
@@ -538,6 +550,7 @@ namespace Client.Main.Scenes
             // Phase 6: z-order changes are separated because BringToFront mutates the controls
             // collection and repeatedly recalculates ordering.
             _fpsLabel.BringToFront();
+            _verLabel?.BringToFront();
             _pingLabel.BringToFront();
             _chatInput.BringToFront();
             _pauseMenu.BringToFront();
@@ -1238,7 +1251,7 @@ namespace Client.Main.Scenes
                 return;
 
             _lastFpsValue = fps;
-            _fpsLabel.Text = $"FPS: {fps}  ·  8x9x v7";
+            _fpsLabel.Text = $"FPS: {fps}";
         }
 
         private void StartWhisperToPlayer(string playerName)

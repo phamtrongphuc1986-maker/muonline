@@ -274,8 +274,8 @@ namespace Client.Main.Controls.UI.Game.Hud
             sb.End();
             sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, null, null, UiScaler.SpriteTransform);
 
-            int visibleDraw = VisibleCount;
-            for (int i = 0; i < _skillRects.Length && i < visibleDraw; i++)
+            // Luôn vẽ hết các ô (kể cả khi chưa gắn skill) để cụm nút luôn hiện.
+            for (int i = 0; i < _skillRects.Length; i++)
             {
                 var skill = (i < skills.Count) ? skills[i] : null;
                 float a = ((_pressedSkill == i) ? 0.7f : 1f) * MasterAlpha;
@@ -308,6 +308,26 @@ namespace Client.Main.Controls.UI.Game.Hud
 
                 if (_texSocketRing == null && Tex(_texSkillFrame))
                     sb.Draw(_texSkillFrame, rect, Color.White * (skill != null ? a : a * 0.9f));
+
+                // Thiếu artwork trong gói dữ liệu: vẽ vòng tròn cơ bản để ô skill luôn thấy,
+                // kèm số 1..7. Chỉ dùng DrawDisc + chữ (an toàn).
+                if (!drewIcon && !Tex(_texSocketRing) && !Tex(_texSkillFrame) && pixel != null)
+                {
+                    var ctr = Mid(rect);
+                    float rr = rect.Width / 2f;
+                    DrawDisc(sb, pixel, ctr, rr, new Color(70, 78, 108) * (0.55f * a));
+                    DrawDisc(sb, pixel, ctr, rr - 3f, new Color(16, 20, 34) * (0.80f * a));
+                    var f = GraphicsManager.Instance?.Font;
+                    if (f != null)
+                    {
+                        string t = (i + 1).ToString();
+                        const float s = 0.42f;
+                        var sz = f.MeasureString(t) * s;
+                        var pos = new Vector2(ctr.X - sz.X / 2f, ctr.Y - sz.Y / 2f);
+                        sb.DrawString(f, t, pos + Vector2.One, Color.Black * 0.6f * a, 0f, Vector2.Zero, s, SpriteEffects.None, 0f);
+                        sb.DrawString(f, t, pos, new Color(155, 166, 196) * a, 0f, Vector2.Zero, s, SpriteEffects.None, 0f);
+                    }
+                }
             }
 
             // Dedicated circular reset target for touch users. It clears the active set,
@@ -344,7 +364,13 @@ namespace Client.Main.Controls.UI.Game.Hud
                 // SEM DrawDisc embaixo: o scanline tem borda dura (escada) e vaza além do
                 // aro — o interior escuro já vem ASSADO no Attack.png, como no settings.
                 if (pixel != null && !Tex(_texAttackRing))
-                    DrawDisc(sb, pixel, Mid(rect), rect.Width / 2f - 2f, new Color(22, 20, 18) * (0.80f * a));
+                {
+                    // Không có artwork: vẽ vòng viền vàng + ruột tối để nút đánh luôn thấy rõ.
+                    var mid0 = Mid(rect);
+                    float rr0 = rect.Width / 2f - 2f;
+                    DrawDisc(sb, pixel, mid0, rr0, new Color(120, 92, 36) * (0.95f * a));
+                    DrawDisc(sb, pixel, mid0, rr0 - 3f, new Color(22, 20, 18) * (0.92f * a));
+                }
                 if (Tex(_texAttackRing))
                 {
                     // Attack.png é 142x133 (não quadrado) e tem interior escuro assado:
@@ -368,6 +394,8 @@ namespace Client.Main.Controls.UI.Game.Hud
                 }
                 else if (_texAttack != null && !_texAttack.IsDisposed)
                     sb.Draw(_texAttack, rect, Color.White * a);
+                else if (pixel != null)
+                    DrawDisc(sb, pixel, Mid(rect), rect.Width * 0.22f, new Color(232, 200, 120) * a);
             }
 
             // Restaura o batch padrão da cena (PointClamp) pros próximos controles.
